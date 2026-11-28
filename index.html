@@ -152,12 +152,13 @@ const CH = [
   {id:"linkedin", name:"LinkedIn",                     short:"LinkedIn",         ini:"in", g:"var(--action)",                                       c:"var(--blue)",    f:["text","carousel","video"]},
   {id:"tiktok",   name:"TikTok",                       short:"TikTok",           ini:"TT", g:"linear-gradient(135deg,var(--rose),var(--gem))",      c:"var(--rose)",    f:["video"]},
   {id:"substack", name:"Substack",                     short:"Substack",         ini:"S",  g:"linear-gradient(135deg,var(--sky),var(--promoA))",    c:"var(--sky)",     f:["text"]},
+  {id:"email",    name:"Email",                        short:"Email",            ini:"@",  g:"linear-gradient(135deg,var(--plum),var(--gem))",      c:"var(--plum)",    f:["text"]},
 ];
 // Mirrors Pillars in Sources/Studio/Model/Models.swift
 const BRAND_P = ["A Day in Alignment","The Last Swap","The Woman Becoming","From the Sea","Open Book"];
 const FOUNDER_P = ["Building It In Public","The Opinion","The Life","The Ask"];
 const pillarsFor = (acc, extra) => {
-  const out = (acc === "maika" || acc === "karmic") ? BRAND_P.slice() : FOUNDER_P.slice();
+  const out = (acc === "maika" || acc === "karmic" || acc === "email") ? BRAND_P.slice() : FOUNDER_P.slice();
   for (const it of Object.values(S.items)) if (it && it.account === acc && it.pillar && !out.includes(it.pillar)) out.push(it.pillar);
   if (extra && !out.includes(extra)) out.push(extra);
   return out;
@@ -176,6 +177,19 @@ function fit(acc, f) {
   if (FILMS(f)) { const v = fs.find(FILMS); if (v) return v; }
   if ((f === "carousel" || f === "post") && fs.includes("carousel")) return "carousel";
   return fs[0];
+}
+// Mirrors Stage.name(for:), next(for:), verb(for:) in Models.swift: carousels and photo posts go copy, photos, design.
+const DESIGN = f => f === "carousel" || f === "post";
+const BOARD_NAME = {script:"Script and copy", film:"Film and photos", edit:"Edit and design"};
+function stageName(id, f) {
+  if (DESIGN(f)) { const m = {script:"Copy", film:"Photos", edit:"Design"}; if (m[id]) return m[id]; }
+  if (f && !FILMS(f) && !DESIGN(f) && id === "script") return "Writing";
+  return stageOf(id).name;
+}
+function stageVerb(id, f) {
+  if (DESIGN(f)) { const m = {idea:"Write the slides", script:"Copy is ready, get photos", film:"Photos ready, send to design", edit:"Design is ready"}; if (m[id]) return m[id]; }
+  else if (!FILMS(f)) { const m = {idea:"Start writing", script:"Ready for review"}; if (m[id]) return m[id]; }
+  return stageOf(id).verb;
 }
 const stageOf = id => STAGES.find(s => s.id === id) || STAGES[0];
 
@@ -257,7 +271,7 @@ function advance(id) {
   const it = S.items[id], i = STAGES.findIndex(s => s.id === it.stage);
   if (it.stage === "review") return approve(id);
   const next = STAGES[i + 1]; if (!next) return;
-  if (!FILMS(it.format) && (next.id === "film" || next.id === "edit")) return move(id, "review");
+  if (!FILMS(it.format) && !DESIGN(it.format) && (next.id === "film" || next.id === "edit")) return move(id, "review");
   move(id, next.id);
 }
 function approve(id) { patch(id, {stage:"scheduled", stageChangedAt: now(), approvedAt: now(), changesRequested: false}); toast("Approved"); }
@@ -273,12 +287,12 @@ async function addComment(itemId, text) {
 function copyTo(id, acc) {
   const src = S.items[id]; if (!src) return;
   const c = JSON.parse(JSON.stringify(src)), t = now(), nid = uuid();
-  const inList = (a, p) => ((a === "maika" || a === "karmic") ? BRAND_P : FOUNDER_P).includes(p);
+  const inList = (a, p) => ((a === "maika" || a === "karmic" || a === "email") ? BRAND_P : FOUNDER_P).includes(p);
   Object.assign(c, {id: nid, account: acc, format: fit(acc, src.format), postDate: null, plannedFor: null, snoozedUntil: null,
     approvedAt: null, wentLiveAt: null, changesRequested: false, createdBy: S.me?.name || "", createdAt: t, updatedAt: t, stageChangedAt: t, source: "manual",
     sourceText: `Also for ${chOf(acc).name}, from the ${chOf(src.account).name} card "${src.title}".`});
   if (c.pillar && !inList(acc, c.pillar) && inList(src.account, c.pillar)) c.pillar = "";
-  if (c.stage === "live" || c.stage === "scheduled") c.stage = "review";
+  if (src.stage === "live") { c.stage = "idea"; c.editFile = ""; } else if (c.stage === "scheduled") c.stage = "review";
   delete c.comments;
   S.items[nid] = c; patch(nid, c, false);
   toast(`Added to ${chOf(acc).short}`);
@@ -318,6 +332,7 @@ const ICON = {
   ideas:'<svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>',
   calendar:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
   board:'<svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M9.5 4v16M14.5 4v16"/></svg>',
+  out:'<svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></svg>',
   approvals:'<svg viewBox="0 0 24 24"><path d="M12 3l2.4 1.7 2.9-.1.9 2.8 2.3 1.8-.9 2.8.9 2.8-2.3 1.8-.9 2.8-2.9-.1L12 21l-2.4-1.7-2.9.1-.9-2.8-2.3-1.8.9-2.8-.9-2.8 2.3-1.8.9-2.8 2.9.1z"/><path d="M8.8 12.2l2.2 2.2 4.2-4.4"/></svg>'};
 const FICON = {reel:"▶", trialReel:"▷", carousel:"❐", story:"◌", post:"▣", video:"●", text:"≡"};
 
@@ -394,16 +409,36 @@ function pageCalendar() {
 }
 
 function pageBoard() {
-  const bar = STAGES.map(s => `<button class="stage ${S.boardStage === s.id ? "on" : ""}" data-stage="${s.id}">${s.name}<small>${inStage(s.id).length}</small></button>`).join("");
+  const bar = STAGES.map(s => `<button class="stage ${S.boardStage === s.id ? "on" : ""}" data-stage="${s.id}">${BOARD_NAME[s.id] || s.name}<small>${inStage(s.id).length}</small></button>`).join("");
   const list = inStage(S.boardStage), st = stageOf(S.boardStage);
   return header("Every piece, by step", "Board") + `<main>
     <div class="stagebar">${bar}</div>
-    <div class="label">${st.name} · ${list.length}</div>
-    ${list.length ? list.map(it => card(it, st.id !== "live" ? `<div class="row"><button class="btn ${st.id === "review" ? "accent" : ""}" data-act="advance" data-id="${it.id}">${st.verb}</button></div>` : "")).join("")
-      : `<div class="empty">Nothing in ${st.name.toLowerCase()} right now.</div>`}
+    <div class="label">${BOARD_NAME[st.id] || st.name} · ${list.length}</div>
+    ${list.length ? list.map(it => card(it, st.id !== "live" ? `<div class="row"><button class="btn ${st.id === "review" ? "accent" : ""}" data-act="advance" data-id="${it.id}">${stageVerb(st.id, it.format)}</button></div>` : "")).join("")
+      : `<div class="empty">Nothing in ${(BOARD_NAME[st.id] || st.name).toLowerCase()} right now.</div>`}
   </main>`;
 }
 
+function pageOut() {
+  const list = all().filter(it => it.stage === "live" && inCh(it))
+    .sort((a, b) => (b.wentLiveAt || b.postDate || "").localeCompare(a.wentLiveAt || a.postDate || ""));
+  const q = (S.q || "").trim().toLowerCase();
+  const shown = q ? list.filter(it => [it.title, it.hook, it.script, it.caption].join(" ").toLowerCase().includes(q)) : list;
+  return header("Search it before you write it", "Already out") + `<main>
+    <input class="field" id="outq" placeholder="Search every post, Substack and email" value="${esc(S.q || "")}" style="margin:4px 0 6px">
+    <div class="label">Already out · ${shown.length}</div>
+    ${shown.length ? shown.map(it => card(it, `<div class="row"><button class="btn accent" data-act="reuse" data-id="${it.id}">Reuse it</button></div>`)).join("")
+      : `<div class="empty"><b>Nothing found</b>Posts land here when they go live, with every Substack and email already sent.</div>`}
+  </main>`;
+}
+function sheetReuse(id) {
+  const it = S.items[id]; if (!it) return "";
+  return `<div class="sheet-bg" data-close></div><div class="sheet">
+    <div class="sheet-head"><div class="label">Make it a new idea for</div><button class="x" data-close aria-label="Close">✕</button></div>
+    <div class="hook" style="margin-bottom:12px">${esc(it.title)}</div>
+    <div class="chips">${CH.map(x => `<button class="chip" data-act="reuse-to" data-to="${x.id}" data-id="${id}"><i style="background:${x.g}"></i>${esc(x.name)}</button>`).join("")}</div>
+  </div>`;
+}
 function pageApprovals() {
   const list = awaiting();
   const week = Date.now() - 7 * 864e5;
@@ -443,20 +478,20 @@ function sheetItem(id) {
   } else if (/^https?:/.test(it.editFile || "")) media = `<div class="row"><a class="btn" href="${esc(it.editFile)}" target="_blank" rel="noopener">Open Julia's edit</a></div>`;
   const ta = (k, label, rows = 3) => `<div class="f"><span>${label}</span><textarea data-field="${k}" rows="${rows}" placeholder="Tap to write">${esc(it[k] || "")}</textarea></div>`;
   return `<div class="sheet-bg" data-close></div><div class="sheet">
-    <div class="sheet-head"><div class="label" style="display:flex;align-items:center;gap:6px"><i style="width:7px;height:7px;border-radius:50%;background:${c.g};display:inline-block"></i>${esc(c.name)} · ${st.name}</div>
+    <div class="sheet-head"><div class="label" style="display:flex;align-items:center;gap:6px"><i style="width:7px;height:7px;border-radius:50%;background:${c.g};display:inline-block"></i>${esc(c.name)} · ${stageName(st.id, it.format)}</div>
       <button class="x" data-close aria-label="Close">✕</button></div>
     <textarea class="titlefield" data-field="title" rows="2">${esc(it.title || "")}</textarea>
     ${it.link ? `<div class="meta"><a href="${esc(it.link)}" target="_blank" rel="noopener">Open the original post</a></div>` : ""}
     ${media}
     <div class="row" style="margin-top:12px">
       ${it.stage === "review" ? `<button class="btn accent" data-act="approve" data-id="${id}">Approve</button><button class="btn ghost" data-act="changes" data-id="${id}">Ask for changes</button>`
-        : it.stage !== "live" ? `<button class="btn" data-act="advance" data-id="${id}">${st.verb}</button>` : ""}
+        : it.stage !== "live" ? `<button class="btn" data-act="advance" data-id="${id}">${stageVerb(st.id, it.format)}</button>` : ""}
     </div>
     <div class="f"><span>Channel (tap to move it)</span><div class="chips">${CH.map(x => `<button class="chip ${it.account === x.id ? "on" : ""}" style="${it.account === x.id ? `background:${x.g}` : ""}" data-set="account" data-val="${x.id}" data-id="${id}">${esc(x.short)}</button>`).join("")}</div></div>
     <div class="f"><span>Also post it on</span><div class="chips">${CH.filter(x => x.id !== it.account).map(x => `<button class="chip" data-act="copy" data-to="${x.id}" data-id="${id}"><i style="background:${x.g}"></i>+ ${esc(x.short)}</button>`).join("")}</div></div>
     <div class="f"><span>Type</span><div class="chips">${Object.keys(FORMAT).map(f => `<button class="chip ${it.format === f ? "on" : ""}" data-set="format" data-val="${f}" data-id="${id}">${FORMAT[f]}</button>`).join("")}</div></div>
     <div class="f"><span>Content pillar</span><div class="chips">${pillarsFor(it.account, it.pillar).map(p => `<button class="chip ${it.pillar === p ? "on" : ""}" data-set="pillar" data-val="${esc(p)}" data-id="${id}">${esc(p)}</button>`).join("")}<button class="chip" data-act="ownpillar" data-id="${id}">+ Your own</button></div></div>
-    <div class="f"><span>Step</span><div class="chips">${STAGES.map(s => `<button class="chip ${it.stage === s.id ? "on" : ""}" data-set="stage" data-val="${s.id}" data-id="${id}">${s.name}</button>`).join("")}</div></div>
+    <div class="f"><span>Step</span><div class="chips">${STAGES.map(s => `<button class="chip ${it.stage === s.id ? "on" : ""}" data-set="stage" data-val="${s.id}" data-id="${id}">${stageName(s.id, it.format)}</button>`).join("")}</div></div>
     <div class="f"><span>Post date</span><input class="field" type="date" data-date="${id}" value="${pd}"></div>
     ${ta("hook","Hook",2)}${ta("script","Script",5)}${ta("caption","Caption",4)}${ta("notes","Notes",3)}
     <div class="f"><span>Comments</span>${cs.map(x => `<div class="comment ${x.resolved ? "done" : ""}"><b>${esc(x.author)}</b>${esc(x.body)}</div>`).join("") || `<div class="meta" style="margin:0 0 8px 2px">No comments yet.</div>`}
@@ -482,19 +517,19 @@ function render() {
   const a = document.activeElement;
   if (a && (a.tagName === "TEXTAREA" || a.tagName === "INPUT") && app.contains(a)) { S.dirty = true; return; }
   S.dirty = false;
-  const page = {ideas:pageIdeas, calendar:pageCalendar, board:pageBoard, approvals:pageApprovals}[S.page]();
+  const page = {ideas:pageIdeas, calendar:pageCalendar, board:pageBoard, approvals:pageApprovals, out:pageOut}[S.page]();
   const n = all().filter(it => it.stage === "review").length;
   const tab = (id, name) => `<button class="tab ${S.page === id ? "on" : ""}" data-page="${id}">${ICON[id]}${name}${id === "approvals" && n ? `<span class="n">${n}</span>` : ""}</button>`;
   const sheetScroll = document.querySelector(".sheet")?.scrollTop || 0;
   const rowScroll = [...document.querySelectorAll(".top .pills")].map(el => el.scrollLeft);
   app.innerHTML = page +
     `<button class="fab" data-act="new"><span>+</span>New idea</button>
-     <nav class="tabs">${tab("ideas","Ideas")}${tab("calendar","Calendar")}${tab("board","Board")}${tab("approvals","Approvals")}</nav>` +
-    (S.adding ? sheetAdd() : S.open ? sheetItem(S.open) : "");
+     <nav class="tabs">${tab("ideas","Ideas")}${tab("calendar","Calendar")}${tab("board","Board")}${tab("approvals","Approvals")}${tab("out","Out")}</nav>` +
+    (S.adding ? sheetAdd() : S.reusing ? sheetReuse(S.reusing) : S.open ? sheetItem(S.open) : "");
   document.querySelectorAll(".top .pills").forEach((el, i) => { if (S.lastPage === S.page) el.scrollLeft = rowScroll[i] || 0; });
   S.lastPage = S.page;
   const sh = document.querySelector(".sheet");
-  const key = S.adding ? "new" : S.open;
+  const key = S.adding ? "new" : S.reusing ? "reuse" + S.reusing : S.open;
   if (sh) { sh.scrollTop = sheetScroll; if (S.lastSheet !== key) sh.classList.add("anim"); }
   S.lastSheet = sh ? key : null;
   document.body.classList.toggle("sheeted", !!sh);
@@ -508,7 +543,7 @@ document.addEventListener("click", async e => {
   if (d.ch !== undefined) { const c = d.ch || null; if (c !== S.channel) S.pillar = null; S.channel = c; return render(); }
   if (d.f) { const v = d.v || null; S[d.f] = S[d.f] === v ? null : v; return render(); }
   if (d.stage) { S.boardStage = d.stage; return render(); }
-  if (d.close !== undefined) { S.open = null; S.adding = false; return render(); }
+  if (d.close !== undefined) { S.open = null; S.adding = false; S.reusing = null; return render(); }
   if (d.addch) { S.addText = document.getElementById("newtext").value; if (S.addCh !== d.addch) S.addPillar = null; S.addCh = d.addch; const f = chOf(d.addch).f; if (!f.includes(S.addFmt)) S.addFmt = f.length === 1 ? f[0] : null; S.addErr = null; return render(); }
   if (d.addpillar) { S.addText = document.getElementById("newtext").value; S.addPillar = S.addPillar === d.addpillar ? null : d.addpillar; return render(); }
   if (d.addfmt) { S.addText = document.getElementById("newtext").value; S.addFmt = d.addfmt; return render(); }
@@ -528,6 +563,8 @@ document.addEventListener("click", async e => {
       case "letgo": if (confirm("Let this idea go? It's removed for the whole team.")) { patch(id, {}, true); toast("Let go"); } return;
       case "ownpillar": { const v = (prompt("Name the pillar") || "").trim(); if (v) patch(id, {pillar: v}); return; }
       case "copy": return copyTo(id, d.to);
+      case "reuse": S.reusing = id; return render();
+      case "reuse-to": S.reusing = null; copyTo(id, d.to); return;
       case "advance": return advance(id);
       case "approve": S.open = null; return approve(id);
       case "comment": { const el = document.getElementById("newcomment"); const ok = await addComment(id, el.value); if (ok) { el.value = ""; el.blur(); render(); } return; }
@@ -561,6 +598,18 @@ document.addEventListener("focusout", e => {
     if (it && (it[k] || "") !== v && !(k === "title" && !v.trim())) patch(S.open, {[k]: v});
   }
   setTimeout(() => { if (S.dirty && !["TEXTAREA","INPUT"].includes(document.activeElement?.tagName)) render(); }, 60);
+});
+document.addEventListener("input", e => {
+  if (e.target.id !== "outq") return;
+  S.q = e.target.value; const q = S.q.trim().toLowerCase();
+  // Filter in place so the keyboard stays up while she types.
+  let n = 0;
+  document.querySelectorAll("main .card[data-open]").forEach(el => {
+    const it = S.items[el.dataset.open];
+    const hit = !q || (it && [it.title, it.hook, it.script, it.caption].join(" ").toLowerCase().includes(q));
+    el.style.display = hit ? "" : "none"; if (hit) n++;
+  });
+  const lab = document.querySelector("main .label"); if (lab) lab.textContent = "Already out · " + n;
 });
 document.addEventListener("change", e => {
   const id = e.target.dataset?.date; if (!id) return;
