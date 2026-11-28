@@ -121,7 +121,7 @@ textarea:focus,.field:focus{box-shadow:inset 0 0 0 1.5px var(--bubble)}
 .hero b{font-size:34px;font-weight:400;display:block;line-height:1}
 .hero span{font-size:13px;opacity:.85}
 video,.preview{width:100%;border-radius:14px;margin-top:10px;background:#000;max-height:60vh}
-.toast{position:fixed;left:50%;bottom:calc(var(--safe-b) + 150px);transform:translateX(-50%);z-index:30;background:rgba(79,85,131,.92);color:#fff;
+.toast{position:fixed;left:0;right:0;margin:0 auto;width:max-content;max-width:90vw;bottom:calc(var(--safe-b) + 150px);z-index:30;background:rgba(79,85,131,.92);color:#fff;
   padding:10px 16px;border-radius:99px;font-size:13px;white-space:nowrap;animation:up .25s}
 .sync{font-size:10.5px;color:var(--inkSoft);display:flex;align-items:center;gap:5px;margin-top:2px}
 .sync i{width:6px;height:6px;border-radius:50%;background:#5CC58A}
@@ -169,6 +169,14 @@ const STAGES = [
   {id:"idea",name:"Idea",verb:"Start the script"},{id:"script",name:"Script",verb:"Ready to film"},
   {id:"film",name:"Film",verb:"Filmed, send to Julia"},{id:"edit",name:"Editing",verb:"Edit is ready"},
   {id:"review",name:"Review",verb:"Approve"},{id:"scheduled",name:"Scheduled",verb:"It's live"},{id:"live",name:"Live",verb:"Done"}];
+// Mirrors Account.fit in Models.swift: a video stays a video (Reel on Instagram, Video on TikTok).
+function fit(acc, f) {
+  const fs = chOf(acc).f;
+  if (fs.includes(f)) return f;
+  if (FILMS(f)) { const v = fs.find(FILMS); if (v) return v; }
+  if ((f === "carousel" || f === "post") && fs.includes("carousel")) return "carousel";
+  return fs[0];
+}
 const stageOf = id => STAGES.find(s => s.id === id) || STAGES[0];
 
 const S = {
@@ -259,6 +267,19 @@ async function addComment(itemId, text) {
   catch (e) { toast("Comment not sent, check your connection"); return false; }
 }
 
+function copyTo(id, acc) {
+  const src = S.items[id]; if (!src) return;
+  const c = JSON.parse(JSON.stringify(src)), t = now(), nid = uuid();
+  const inList = (a, p) => ((a === "maika" || a === "karmic") ? BRAND_P : FOUNDER_P).includes(p);
+  Object.assign(c, {id: nid, account: acc, format: fit(acc, src.format), postDate: null, plannedFor: null, snoozedUntil: null,
+    approvedAt: null, wentLiveAt: null, changesRequested: false, createdAt: t, updatedAt: t, stageChangedAt: t, source: "manual",
+    sourceText: `Also for ${chOf(acc).name}, from the ${chOf(src.account).name} card "${src.title}".`});
+  if (c.pillar && !inList(acc, c.pillar) && inList(src.account, c.pillar)) c.pillar = "";
+  if (c.stage === "live" || c.stage === "scheduled") c.stage = "review";
+  delete c.comments;
+  S.items[nid] = c; patch(nid, c, false);
+  toast(`Added to ${chOf(acc).short}`);
+}
 function createIdea(text, account, format, pillar) {
   const id = uuid(), t = now();
   const lines = text.trim().split("\n"), title = lines[0].slice(0, 120), rest = lines.slice(1).join("\n").trim();
@@ -424,7 +445,8 @@ function sheetItem(id) {
       ${it.stage === "review" ? `<button class="btn accent" data-act="approve" data-id="${id}">Approve</button><button class="btn ghost" data-act="changes" data-id="${id}">Ask for changes</button>`
         : it.stage !== "live" ? `<button class="btn" data-act="advance" data-id="${id}">${st.verb}</button>` : ""}
     </div>
-    <div class="f"><span>Channel</span><div class="chips">${CH.map(x => `<button class="chip ${it.account === x.id ? "on" : ""}" style="${it.account === x.id ? `background:${x.g}` : ""}" data-set="account" data-val="${x.id}" data-id="${id}">${esc(x.short)}</button>`).join("")}</div></div>
+    <div class="f"><span>Channel (tap to move it)</span><div class="chips">${CH.map(x => `<button class="chip ${it.account === x.id ? "on" : ""}" style="${it.account === x.id ? `background:${x.g}` : ""}" data-set="account" data-val="${x.id}" data-id="${id}">${esc(x.short)}</button>`).join("")}</div></div>
+    <div class="f"><span>Also post it on</span><div class="chips">${CH.filter(x => x.id !== it.account).map(x => `<button class="chip" data-act="copy" data-to="${x.id}" data-id="${id}"><i style="background:${x.g}"></i>+ ${esc(x.short)}</button>`).join("")}</div></div>
     <div class="f"><span>Type</span><div class="chips">${Object.keys(FORMAT).map(f => `<button class="chip ${it.format === f ? "on" : ""}" data-set="format" data-val="${f}" data-id="${id}">${FORMAT[f]}</button>`).join("")}</div></div>
     <div class="f"><span>Content pillar</span><div class="chips">${pillarsFor(it.account, it.pillar).map(p => `<button class="chip ${it.pillar === p ? "on" : ""}" data-set="pillar" data-val="${esc(p)}" data-id="${id}">${esc(p)}</button>`).join("")}<button class="chip" data-act="ownpillar" data-id="${id}">+ Your own</button></div></div>
     <div class="f"><span>Step</span><div class="chips">${STAGES.map(s => `<button class="chip ${it.stage === s.id ? "on" : ""}" data-set="stage" data-val="${s.id}" data-id="${id}">${s.name}</button>`).join("")}</div></div>
@@ -483,7 +505,8 @@ document.addEventListener("click", async e => {
   if (d.addch) { S.addText = document.getElementById("newtext").value; if (S.addCh !== d.addch) S.addPillar = null; S.addCh = d.addch; const f = chOf(d.addch).f; if (!f.includes(S.addFmt)) S.addFmt = f.length === 1 ? f[0] : null; S.addErr = null; return render(); }
   if (d.addpillar) { S.addText = document.getElementById("newtext").value; S.addPillar = S.addPillar === d.addpillar ? null : d.addpillar; return render(); }
   if (d.addfmt) { S.addText = document.getElementById("newtext").value; S.addFmt = d.addfmt; return render(); }
-  if (d.set) { const f = {[d.set]: d.set === "pillar" && S.items[id].pillar === d.val ? "" : d.val}; if (d.set === "stage") { f.stageChangedAt = now(); if (d.val === "live") f.wentLiveAt = now(); } return patch(id, f); }
+  if (d.set) { const f = {[d.set]: d.set === "pillar" && S.items[id].pillar === d.val ? "" : d.val};
+    if (d.set === "account") f.format = fit(d.val, S.items[id].format); if (d.set === "stage") { f.stageChangedAt = now(); if (d.val === "live") f.wentLiveAt = now(); } return patch(id, f); }
   if (d.act) {
     switch (d.act) {
       case "new": S.adding = true; S.addText = ""; S.addPillar = null; S.addCh = S.channel; S.addFmt = S.addCh && chOf(S.addCh).f.length === 1 ? chOf(S.addCh).f[0] : null; S.addErr = null; render(); setTimeout(() => document.getElementById("newtext")?.focus(), 50); return;
@@ -497,6 +520,7 @@ document.addEventListener("click", async e => {
       case "later": { const d7 = new Date(); d7.setDate(d7.getDate() + 7); toast("Back in a week"); return patch(id, {snoozedUntil: iso(d7), plannedFor: null}); }
       case "letgo": if (confirm("Let this idea go? It's removed for the whole team.")) { patch(id, {}, true); toast("Let go"); } return;
       case "ownpillar": { const v = (prompt("Name the pillar") || "").trim(); if (v) patch(id, {pillar: v}); return; }
+      case "copy": return copyTo(id, d.to);
       case "advance": return advance(id);
       case "approve": S.open = null; return approve(id);
       case "comment": { const el = document.getElementById("newcomment"); const ok = await addComment(id, el.value); if (ok) { el.value = ""; el.blur(); render(); } return; }
