@@ -223,6 +223,9 @@ async function pull() {
     }
     const cs = await api(`rest/v1/cl_comments?select=*&updated_at=gt.${encodeURIComponent(S.ccursor)}&order=updated_at.asc&limit=1000`);
     for (const c of cs) { S.ccursor = c.updated_at; if (c.deleted) delete S.comments[c.id]; else S.comments[c.id] = c; }
+    if (!S.members || !S.membersAt || Date.now() - S.membersAt > 600000) {
+      S.members = await api("rest/v1/cl_members?select=id,name,person,role&revoked=eq.false&order=created_at"); S.membersAt = Date.now();
+    }
     S.synced = true; S.problem = null; cacheSave();
   } catch (e) {
     if (e.removed) { S.problem = "This phone's team access was removed. Ask an owner for a new invite code."; }
@@ -272,7 +275,7 @@ function copyTo(id, acc) {
   const c = JSON.parse(JSON.stringify(src)), t = now(), nid = uuid();
   const inList = (a, p) => ((a === "maika" || a === "karmic") ? BRAND_P : FOUNDER_P).includes(p);
   Object.assign(c, {id: nid, account: acc, format: fit(acc, src.format), postDate: null, plannedFor: null, snoozedUntil: null,
-    approvedAt: null, wentLiveAt: null, changesRequested: false, createdAt: t, updatedAt: t, stageChangedAt: t, source: "manual",
+    approvedAt: null, wentLiveAt: null, changesRequested: false, createdBy: S.me?.name || "", createdAt: t, updatedAt: t, stageChangedAt: t, source: "manual",
     sourceText: `Also for ${chOf(acc).name}, from the ${chOf(src.account).name} card "${src.title}".`});
   if (c.pillar && !inList(acc, c.pillar) && inList(src.account, c.pillar)) c.pillar = "";
   if (c.stage === "live" || c.stage === "scheduled") c.stage = "review";
@@ -284,7 +287,7 @@ function createIdea(text, account, format, pillar) {
   const id = uuid(), t = now();
   const lines = text.trim().split("\n"), title = lines[0].slice(0, 120), rest = lines.slice(1).join("\n").trim();
   const item = {id, title, hook:"", account, format, stage:"idea", script:"", shots:[], caption:"", location:"", outfit:"", pillar,
-    notes: rest, source:"manual", sourceText: text.trim(), createdAt:t, updatedAt:t, stageChangedAt:t, lightVersion:"", postedLight:false,
+    notes: rest, source:"manual", sourceText: text.trim(), createdBy: S.me?.name || "", createdAt:t, updatedAt:t, stageChangedAt:t, lightVersion:"", postedLight:false,
     link:"", thumbFile:"", linkAuthor:"", linkLoading:false, editFile:"", approvedAt:null, changesRequested:false};
   S.items[id] = item;
   patch(id, item, false);
@@ -298,8 +301,11 @@ async function mediaURL(path) {
 }
 
 // ---------- selectors ----------
+const people = () => { const out = (S.members || []).map(m => m.name);
+  for (const it of Object.values(S.items)) if (it && it.createdBy && !out.some(n => n.toLowerCase() === it.createdBy.toLowerCase())) out.push(it.createdBy);
+  return out; };
 const all = () => Object.values(S.items).filter(it => it && it.title !== undefined);
-const inCh = it => (!S.channel || it.account === S.channel) && (!S.fmt || it.format === S.fmt) && (!S.pillar || it.pillar === S.pillar);
+const inCh = it => (!S.channel || it.account === S.channel) && (!S.fmt || it.format === S.fmt) && (!S.pillar || it.pillar === S.pillar) && (!S.who || (it.createdBy || "").toLowerCase() === S.who.toLowerCase());
 const ideas = () => all().filter(it => it.stage === "idea" && (!it.snoozedUntil || new Date(it.snoozedUntil) <= new Date()) && inCh(it))
   .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
 const inStage = s => all().filter(it => it.stage === s && inCh(it))
@@ -324,7 +330,8 @@ function pills() {
   const fp = (kind, val, label) => { const on = (S[kind] || null) === val; return `<button class="fpill ${on ? "on" : ""}" data-f="${kind}" data-v="${esc(val ?? "")}">${esc(label)}</button>`; };
   const pls = S.channel ? pillarsFor(S.channel) : [...new Set([...BRAND_P, ...FOUNDER_P, ...Object.values(S.items).map(i => i && i.pillar).filter(Boolean)])];
   return `<div class="pills">${p(null)}${CH.map(p).join("")}</div>
-    <div class="pills frow"><span class="flabel">Type</span>${fp("fmt", null, "All")}${Object.keys(FORMAT).map(f => fp("fmt", f, FORMAT[f])).join("")}
+    <div class="pills frow"><span class="flabel">From</span>${fp("who", null, "Everyone")}${people().map(x => fp("who", x, x)).join("")}
+      <span class="flabel" style="margin-left:10px">Type</span>${fp("fmt", null, "All")}${Object.keys(FORMAT).map(f => fp("fmt", f, FORMAT[f])).join("")}
 </div>
     <div class="pills frow"><span class="flabel">Pillar</span>${fp("pillar", null, "All")}${pls.map(x => fp("pillar", x, x)).join("")}</div>`;
 }
@@ -338,7 +345,7 @@ function card(it, actions = "") {
     <div class="orb" style="background:${thumb ? `url('${esc(thumb)}') center/cover` : c.g}">${thumb ? "" : (FICON[it.format] || c.ini)}</div>
     <div class="body">
       <h3>${esc(it.title || "Untitled")}</h3>
-      <div class="meta"><span class="ch"><i style="background:${c.g}"></i>${esc(c.short)}</span><span>${FORMAT[it.format] || ""}</span>${it.pillar ? `<span>${esc(it.pillar)}</span>` : ""}
+      <div class="meta"><span class="ch"><i style="background:${c.g}"></i>${esc(c.short)}</span><span>${FORMAT[it.format] || ""}</span>${it.pillar ? `<span>${esc(it.pillar)}</span>` : ""}${it.createdBy ? `<span>by ${esc(it.createdBy)}</span>` : ""}
         ${date ? `<span>${date}</span>` : ""}${it.changesRequested ? `<span style="color:var(--plum)">Changes asked</span>` : ""}</div>
       ${it.hook ? `<div class="hook">${esc(it.hook)}</div>` : ""}
       ${actions}
@@ -497,7 +504,7 @@ document.addEventListener("click", async e => {
   const t = e.target.closest("[data-act],[data-page],[data-ch],[data-open],[data-close],[data-stage],[data-addch],[data-addfmt],[data-addpillar],[data-set],[data-f]");
   if (!t) return;
   const d = t.dataset, id = d.id;
-  if (d.page) { S.page = d.page; S.channel = null; S.fmt = null; S.pillar = null; window.scrollTo(0, 0); return render(); }
+  if (d.page) { S.page = d.page; S.channel = null; S.fmt = null; S.pillar = null; S.who = null; window.scrollTo(0, 0); return render(); }
   if (d.ch !== undefined) { const c = d.ch || null; if (c !== S.channel) S.pillar = null; S.channel = c; return render(); }
   if (d.f) { const v = d.v || null; S[d.f] = S[d.f] === v ? null : v; return render(); }
   if (d.stage) { S.boardStage = d.stage; return render(); }
