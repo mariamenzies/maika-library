@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>MĀIKA Library</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MĀIKA Library">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#E6C9FC">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+/* Colours copied from Sources/Studio/Design/Theme.swift. Change them there first, then here. */
+:root{
+  --lavender:#E6C9FC;--blush:#FFD3E4;--peach:#F9E7E8;--periwinkle:#B5BAFF;--orchid:#ECC1F8;--haze:#E0DCFF;
+  --ink:#4F5583;--inkSoft:#5F6671;--muted:#A8A8BA;
+  --violet:#AA50FE;--magenta:#D84BE8;--night:#425587;--plum:#B14DC8;--blue:#3375FE;--sky:#74A0FC;
+  --rose:#FFA0A7;--gem:#FFA5CD;--bubble:#D782FA;--promoA:#C264F5;--promoB:#D671F7;--shadow:155,123,232;
+  --accent:linear-gradient(90deg,var(--violet),var(--magenta));
+  --action:linear-gradient(90deg,var(--blue),var(--sky));
+  --hero:linear-gradient(45deg,var(--night),#6A4FB0,var(--plum));
+  --safe-b:env(safe-area-inset-bottom);--safe-t:env(safe-area-inset-top);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:"Avenir Next","Avenir",-apple-system,sans-serif;font-weight:500;color:var(--ink);
+  background:
+   radial-gradient(520px 420px at 50% -10%,rgba(249,231,232,.95),transparent 70%),
+   radial-gradient(700px 700px at 100% 0%,var(--blush),transparent 70%),
+   radial-gradient(760px 760px at 0% 100%,var(--periwinkle),transparent 70%),
+   radial-gradient(360px 360px at 15% 75%,rgba(255,165,205,.35),transparent 70%),
+   linear-gradient(135deg,var(--lavender),var(--orchid));
+  background-attachment:fixed;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+input,textarea,select{font:inherit;color:var(--ink)}
+.hidden{display:none!important}
+.top{position:sticky;top:0;z-index:5;padding:calc(var(--safe-t) + 14px) 20px 8px;
+  background:linear-gradient(rgba(240,225,252,.92),rgba(240,225,252,.7) 70%,rgba(240,225,252,0));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.brand{display:flex;align-items:center;gap:10px}
+.brand img{width:26px;height:26px;opacity:.85}
+.brand b{font-weight:500;letter-spacing:.5px;font-size:15px}
+.brand small{display:block;font-size:10.5px;color:var(--inkSoft);font-weight:500;margin-top:-2px}
+.me{margin-left:auto;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600;font-size:13px;
+  background:linear-gradient(135deg,var(--violet),var(--bubble));box-shadow:0 0 0 2px #fff,0 0 0 3.5px rgba(216,75,232,.5)}
+.kicker{font-size:9.5px;font-weight:600;letter-spacing:1.8px;text-transform:uppercase;color:var(--inkSoft);margin:16px 0 2px}
+h1{font-weight:400;font-size:30px;margin:0 0 10px;letter-spacing:-.2px}
+.pills{display:flex;gap:8px;overflow-x:auto;padding:2px 20px 10px;margin:0 -20px;scrollbar-width:none}
+.pills::-webkit-scrollbar{display:none}
+.pill{flex:none;display:flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:99px;font-size:12.5px;white-space:nowrap;
+  background:rgba(255,255,255,.65);box-shadow:inset 0 0 0 .8px rgba(255,255,255,.9)}
+.pill i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.pill.on{color:#fff;font-weight:600;box-shadow:0 4px 10px rgba(216,75,232,.3)}
+main{padding:4px 20px calc(var(--safe-b) + 110px)}
+.label{font-size:9.5px;font-weight:600;letter-spacing:1.8px;text-transform:uppercase;margin:14px 2px 10px;color:var(--ink)}
+.card{background:rgba(255,255,255,.86);border-radius:16px;padding:14px;margin-bottom:12px;display:flex;gap:12px;
+  box-shadow:0 12px 22px rgba(var(--shadow),.16),inset 0 0 0 .8px rgba(255,255,255,.9)}
+.orb{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:19px;font-weight:600;
+  box-shadow:0 0 0 2px #fff,0 0 0 3.5px rgba(170,80,254,.25);background-size:cover;background-position:center}
+.card .body{flex:1;min-width:0}
+.card h3{margin:1px 0 4px;font-size:15px;font-weight:600;line-height:1.25}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;color:var(--muted);align-items:center}
+.meta .ch{color:var(--ink);display:flex;align-items:center;gap:5px}
+.meta .ch i{width:6px;height:6px;border-radius:50%}
+.hook{font-size:13px;color:var(--inkSoft);margin-top:6px;line-height:1.35}
+.row{display:flex;gap:8px;margin-top:10px;align-items:center}
+.btn{height:32px;padding:0 14px;border-radius:99px;font-size:12px;font-weight:600;color:#fff;background:var(--action);box-shadow:0 6px 12px rgba(51,117,254,.25)}
+.btn.accent{background:var(--accent);box-shadow:0 6px 12px rgba(216,75,232,.3)}
+.btn.ghost{background:rgba(255,255,255,.6);color:var(--muted);box-shadow:inset 0 0 0 .8px rgba(168,168,186,.5);font-weight:500}
+.x{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.8);color:var(--ink);font-size:14px;flex:none}
+.empty{background:rgba(240,240,255,.78);border-radius:16px;padding:18px;font-size:13px;color:var(--inkSoft);line-height:1.45}
+.empty b{display:block;color:var(--ink);margin-bottom:4px}
+.tabs{position:fixed;left:12px;right:12px;bottom:calc(var(--safe-b) + 10px);z-index:8;display:flex;justify-content:space-around;height:62px;border-radius:22px;
+  background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 12px 30px rgba(var(--shadow),.25),inset 0 0 0 .8px #fff}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;color:var(--inkSoft);position:relative}
+.tab svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tab.on{color:var(--violet);font-weight:600}
+.tab .n{position:absolute;top:7px;left:calc(50% + 6px);min-width:16px;height:16px;border-radius:8px;background:var(--violet);color:#fff;font-size:9.5px;display:grid;place-items:center;padding:0 4px}
+.fab{position:fixed;right:20px;bottom:calc(var(--safe-b) + 84px);z-index:9;height:48px;padding:0 20px;border-radius:99px;color:#fff;font-weight:600;font-size:14px;
+  background:var(--accent);box-shadow:0 10px 22px rgba(216,75,232,.42);display:flex;align-items:center;gap:6px}
+.fab span{font-size:20px;font-weight:400;margin-top:-2px}
+.sheet-bg{position:fixed;inset:0;z-index:20;background:rgba(66,85,135,.25);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;max-height:92vh;overflow-y:auto;border-radius:24px 24px 0 0;padding:18px 20px calc(var(--safe-b) + 24px);
+  background:linear-gradient(160deg,#F6EEFF,#FCEFF6);box-shadow:0 -10px 40px rgba(var(--shadow),.3)}
+.sheet.anim{animation:up .28s cubic-bezier(.2,.9,.3,1)}
+body.sheeted .fab,body.sheeted .tabs{display:none}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.sheet-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.sheet-head .label{margin:0;flex:1}
+textarea,.field{width:100%;border:0;border-radius:14px;padding:12px 14px;background:rgba(255,255,255,.85);font-size:15px;outline:none;
+  box-shadow:inset 0 0 0 .8px rgba(255,255,255,.9),0 4px 12px rgba(var(--shadow),.08);resize:none}
+textarea:focus,.field:focus{box-shadow:inset 0 0 0 1.5px var(--bubble)}
+.titlefield{font-size:20px;font-weight:600;background:transparent;box-shadow:none;padding:4px 0}
+.f{margin:14px 0 0}
+.f>span{display:block;font-size:9.5px;font-weight:600;letter-spacing:1.6px;text-transform:uppercase;color:var(--inkSoft);margin:0 0 6px 2px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{height:30px;padding:0 12px;border-radius:99px;font-size:12px;background:rgba(255,255,255,.7);display:flex;align-items:center;gap:6px}
+.chip.on{color:#fff;font-weight:600;background:var(--accent)}
+.chip i{width:6px;height:6px;border-radius:50%}
+.comment{background:rgba(255,255,255,.75);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:13.5px;line-height:1.4}
+.comment b{font-size:11.5px;color:var(--violet);display:block;margin-bottom:2px}
+.comment.done{opacity:.5}
+.stagebar{display:flex;gap:6px;overflow-x:auto;margin:0 -20px;padding:0 20px 6px;scrollbar-width:none}
+.stagebar::-webkit-scrollbar{display:none}
+.stage{flex:none;font-size:12.5px;padding:7px 2px;margin-right:10px;color:var(--inkSoft);border-bottom:2px solid transparent}
+.stage.on{color:var(--violet);font-weight:600;border-color:var(--violet)}
+.stage small{color:var(--muted);margin-left:3px}
+.day{display:flex;gap:14px;margin-bottom:6px}
+.day .d{flex:none;width:44px;text-align:center;padding-top:14px}
+.day .d b{display:block;font-size:22px;font-weight:400;line-height:1}
+.day .d small{font-size:9.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--inkSoft);font-weight:600}
+.day.today .d b{color:var(--violet);font-weight:600}
+.day .list{flex:1;min-width:0}
+.hero{border-radius:20px;padding:18px;color:#fff;background:var(--hero);margin:6px 0 16px;box-shadow:0 14px 30px rgba(66,85,135,.3)}
+.hero b{font-size:34px;font-weight:400;display:block;line-height:1}
+.hero span{font-size:13px;opacity:.85}
+video,.preview{width:100%;border-radius:14px;margin-top:10px;background:#000;max-height:60vh}
+.toast{position:fixed;left:50%;bottom:calc(var(--safe-b) + 150px);transform:translateX(-50%);z-index:30;background:rgba(79,85,131,.92);color:#fff;
+  padding:10px 16px;border-radius:99px;font-size:13px;white-space:nowrap;animation:up .25s}
+.sync{font-size:10.5px;color:var(--inkSoft);display:flex;align-items:center;gap:5px;margin-top:2px}
+.sync i{width:6px;height:6px;border-radius:50%;background:#5CC58A}
+.sync.off i{background:var(--muted)}
+.join{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:30px 26px calc(var(--safe-b) + 30px)}
+.join img{width:54px;opacity:.85}
+.join h1{margin:18px 0 6px}
+.join p{color:var(--inkSoft);font-size:14px;line-height:1.5;margin:0 0 20px}
+.join .btn{height:46px;font-size:14px;width:100%;margin-top:12px}
+.err{color:var(--plum);font-size:13px;margin-top:10px}
+a{color:var(--violet)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+/* MĀIKA Content Library, phone version. Same team data as the Mac app (Sources/Studio/Services/Sync.swift):
+   cards are merged field by field on the server, so the phone only ever sends the fields it changed. */
+const URL_ = "https://qvnzgvqytcauiylyxtxv.supabase.co";
+const PUB = "sb_publishable_9bXKlf7joRIkpH6vn61VtQ_N-jn8WGk"; // publishable by design, access is the member key
+
+// Mirrors Account in Sources/Studio/Model/Models.swift
+const CH = [
+  {id:"maika",    name:"Instagram, MĀIKA",             short:"MĀIKA",            ini:"MĀ", g:"linear-gradient(135deg,var(--plum),var(--magenta))",  c:"var(--magenta)", f:["reel","trialReel","story","carousel","post"]},
+  {id:"maria",    name:"Instagram, Maria",             short:"Maria",            ini:"M",  g:"linear-gradient(135deg,var(--violet),var(--bubble))", c:"var(--violet)",  f:["reel","trialReel","story","carousel","post"]},
+  {id:"karmic",   name:"Instagram, Karmic Alignment",  short:"Karmic Alignment", ini:"KA", g:"linear-gradient(135deg,var(--night),var(--violet))",  c:"var(--night)",   f:["reel","trialReel","story","carousel","post"]},
+  {id:"linkedin", name:"LinkedIn",                     short:"LinkedIn",         ini:"in", g:"var(--action)",                                       c:"var(--blue)",    f:["text","carousel","video"]},
+  {id:"tiktok",   name:"TikTok",                       short:"TikTok",           ini:"TT", g:"linear-gradient(135deg,var(--rose),var(--gem))",      c:"var(--rose)",    f:["video"]},
+  {id:"substack", name:"Substack",                     short:"Substack",         ini:"S",  g:"linear-gradient(135deg,var(--sky),var(--promoA))",    c:"var(--sky)",     f:["text"]},
+];
+// Mirrors Pillars in Sources/Studio/Model/Models.swift
+const BRAND_P = ["A Day in Alignment","The Last Swap","The Woman Becoming","From the Sea","Open Book"];
+const FOUNDER_P = ["Building It In Public","The Opinion","The Life","The Ask"];
+const pillarsFor = (acc, extra) => {
+  const out = (acc === "maika" || acc === "karmic") ? BRAND_P.slice() : FOUNDER_P.slice();
+  for (const it of Object.values(S.items)) if (it && it.account === acc && it.pillar && !out.includes(it.pillar)) out.push(it.pillar);
+  if (extra && !out.includes(extra)) out.push(extra);
+  return out;
+};
+const chOf = id => CH.find(c => c.id === id) || CH[0];
+const FORMAT = {reel:"Reel",trialReel:"Trial reel",carousel:"Carousel",story:"Story",post:"Photo post",video:"Video",text:"Text post"};
+const FILMS = f => f === "reel" || f === "trialReel" || f === "story" || f === "video";
+const STAGES = [
+  {id:"idea",name:"Idea",verb:"Start the script"},{id:"script",name:"Script",verb:"Ready to film"},
+  {id:"film",name:"Film",verb:"Filmed, send to Julia"},{id:"edit",name:"Editing",verb:"Edit is ready"},
+  {id:"review",name:"Review",verb:"Approve"},{id:"scheduled",name:"Scheduled",verb:"It's live"},{id:"live",name:"Live",verb:"Done"}];
+const stageOf = id => STAGES.find(s => s.id === id) || STAGES[0];
+
+const S = {
+  key: localStorage.getItem("cl_key"), me: JSON.parse(localStorage.getItem("cl_me") || "null"),
+  items: {}, comments: {}, cursor: "1970-01-01T00:00:00Z", ccursor: "1970-01-01T00:00:00Z",
+  page: "ideas", channel: null, boardStage: "idea", open: null, adding: false, synced: false, problem: null, media: {}
+};
+
+// ---------- helpers ----------
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const iso = d => new Date(d).toISOString().replace(/\.\d{3}Z$/, "Z"); // the Mac reads dates without milliseconds
+const now = () => iso(Date.now());
+const day0 = (d = new Date()) => { const x = new Date(d); x.setHours(0,0,0,0); return x; };
+const sameDay = (a, b) => a && b && day0(a).getTime() === day0(b).getTime();
+const uuid = () => crypto.randomUUID ? crypto.randomUUID().toUpperCase() :
+  "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => { const r = Math.random()*16|0; return (c === "x" ? r : (r&3|8)).toString(16); }).toUpperCase();
+function toast(t){ const el = document.createElement("div"); el.className = "toast"; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2200); }
+
+async function api(path, {method = "GET", body, prefer, key = S.key} = {}) {
+  const h = {apikey: PUB, "x-cl-key": key, "Content-Type": "application/json"};
+  if (prefer) h.Prefer = prefer;
+  const r = await fetch(`${URL_}/${path}`, {method, headers: h, body: body ? JSON.stringify(body) : undefined});
+  const txt = await r.text();
+  if (r.status === 401 || r.status === 403 || txt.includes("not a member")) throw Object.assign(new Error("removed"), {removed: true});
+  if (!r.ok) throw new Error(`server ${r.status}`);
+  return txt ? JSON.parse(txt) : null;
+}
+
+// ---------- data ----------
+function cacheSave(){ try { localStorage.setItem("cl_cache", JSON.stringify({items:S.items, comments:S.comments, cursor:S.cursor, ccursor:S.ccursor})); } catch(e){} }
+function cacheLoad(){ try { const c = JSON.parse(localStorage.getItem("cl_cache") || "null"); if (c) Object.assign(S, c); } catch(e){} }
+
+async function pull() {
+  if (!S.key) return;
+  try {
+    for (let i = 0; i < 20; i++) {
+      const rows = await api(`rest/v1/cl_items?select=id,data,deleted,updated_at&updated_at=gt.${encodeURIComponent(S.cursor)}&order=updated_at.asc&limit=500`);
+      for (const r of rows) {
+        const id = r.id.toUpperCase();
+        if (r.deleted) delete S.items[id]; else S.items[id] = Object.assign(r.data || {}, {id});
+        S.cursor = r.updated_at;
+      }
+      if (rows.length < 500) break;
+    }
+    const cs = await api(`rest/v1/cl_comments?select=*&updated_at=gt.${encodeURIComponent(S.ccursor)}&order=updated_at.asc&limit=1000`);
+    for (const c of cs) { S.ccursor = c.updated_at; if (c.deleted) delete S.comments[c.id]; else S.comments[c.id] = c; }
+    S.synced = true; S.problem = null; cacheSave();
+  } catch (e) {
+    if (e.removed) { S.problem = "This phone's team access was removed. Ask an owner for a new invite code."; }
+    else S.problem = "Can't reach the team right now.";
+  }
+  render();
+}
+
+async function patch(id, fields, deleted) {
+  const it = S.items[id] || (S.items[id] = {id});
+  Object.assign(it, fields);
+  fields = Object.assign({}, fields, {updatedAt: now()});
+  if (deleted) delete S.items[id];
+  render();
+  try {
+    const body = {p_id: id, p_patch: fields}; if (deleted !== undefined) body.p_deleted = deleted;
+    const r = await api("rest/v1/rpc/cl_patch_item", {method: "POST", body});
+    if (r && !r.deleted && S.items[id]) Object.assign(S.items[id], r.data);
+    cacheSave();
+  } catch (e) { toast("Not saved, check your connection"); }
+}
+
+function move(id, stage) {
+  const f = {stage, stageChangedAt: now()};
+  if (stage === "live") f.wentLiveAt = now();
+  patch(id, f);
+}
+function advance(id) {
+  const it = S.items[id], i = STAGES.findIndex(s => s.id === it.stage);
+  if (it.stage === "review") return approve(id);
+  const next = STAGES[i + 1]; if (!next) return;
+  if (!FILMS(it.format) && (next.id === "film" || next.id === "edit")) return move(id, "review");
+  move(id, next.id);
+}
+function approve(id) { patch(id, {stage:"scheduled", stageChangedAt: now(), approvedAt: now(), changesRequested: false}); toast("Approved"); }
+
+async function addComment(itemId, text) {
+  text = text.trim(); if (!text) return false;
+  const c = {id: uuid(), item_id: itemId, author: S.me?.name || "Maria", body: text, at: null, resolved: false, created_at: now(), updated_at: now()};
+  S.comments[c.id] = Object.assign({}, c, {deleted:false}); render();
+  try { await api("rest/v1/cl_comments", {method:"POST", body:c, prefer:"resolution=merge-duplicates,return=minimal"}); cacheSave(); return true; }
+  catch (e) { toast("Comment not sent, check your connection"); return false; }
+}
+
+function createIdea(text, account, format, pillar) {
+  const id = uuid(), t = now();
+  const lines = text.trim().split("\n"), title = lines[0].slice(0, 120), rest = lines.slice(1).join("\n").trim();
+  const item = {id, title, hook:"", account, format, stage:"idea", script:"", shots:[], caption:"", location:"", outfit:"", pillar,
+    notes: rest, source:"manual", sourceText: text.trim(), createdAt:t, updatedAt:t, stageChangedAt:t, lightVersion:"", postedLight:false,
+    link:"", thumbFile:"", linkAuthor:"", linkLoading:false, editFile:"", approvedAt:null, changesRequested:false};
+  S.items[id] = item;
+  patch(id, item, false);
+  toast("Saved to Ideas");
+}
+
+async function mediaURL(path) {
+  if (S.media[path]) return S.media[path];
+  try { const r = await api("functions/v1/content-library-media", {method:"POST", body:{action:"download", path}}); S.media[path] = r.url; return r.url; }
+  catch(e) { return null; }
+}
+
+// ---------- selectors ----------
+const all = () => Object.values(S.items).filter(it => it && it.title !== undefined);
+const inCh = it => !S.channel || it.account === S.channel;
+const ideas = () => all().filter(it => it.stage === "idea" && (!it.snoozedUntil || new Date(it.snoozedUntil) <= new Date()) && inCh(it))
+  .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+const inStage = s => all().filter(it => it.stage === s && inCh(it))
+  .sort((a, b) => (a.postDate || "9999").localeCompare(b.postDate || "9999") || (a.createdAt || "").localeCompare(b.createdAt || ""));
+const awaiting = () => all().filter(it => it.stage === "review" && inCh(it)).sort((a, b) => (a.stageChangedAt || "").localeCompare(b.stageChangedAt || ""));
+const commentsFor = id => Object.values(S.comments).filter(c => c.item_id.toUpperCase() === id && !c.deleted).sort((a, b) => a.created_at.localeCompare(b.created_at));
+
+// ---------- pieces ----------
+const ICON = {
+  ideas:'<svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>',
+  calendar:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+  board:'<svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M9.5 4v16M14.5 4v16"/></svg>',
+  approvals:'<svg viewBox="0 0 24 24"><path d="M12 3l2.4 1.7 2.9-.1.9 2.8 2.3 1.8-.9 2.8.9 2.8-2.3 1.8-.9 2.8-2.9-.1L12 21l-2.4-1.7-2.9.1-.9-2.8-2.3-1.8.9-2.8-.9-2.8 2.3-1.8.9-2.8 2.9.1z"/><path d="M8.8 12.2l2.2 2.2 4.2-4.4"/></svg>'};
+const FICON = {reel:"▶", trialReel:"▷", carousel:"❐", story:"◌", post:"▣", video:"●", text:"≡"};
+
+function pills() {
+  const p = (c) => {
+    const on = S.channel === (c ? c.id : null);
+    const bg = on ? `background:${c ? c.g : "var(--accent)"}` : "";
+    return `<button class="pill ${on ? "on" : ""}" style="${bg}" data-ch="${c ? c.id : ""}">${c ? `<i style="background:${on ? "#fff" : c.g}"></i>` : ""}${c ? esc(c.name) : "All"}</button>`;
+  };
+  return `<div class="pills">${p(null)}${CH.map(p).join("")}</div>`;
+}
+
+function card(it, actions = "") {
+  const c = chOf(it.account);
+  const thumb = it.thumbFile ? S.media["thumbs/" + it.thumbFile] : null;
+  if (it.thumbFile && !thumb) mediaURL("thumbs/" + it.thumbFile).then(u => u && render());
+  const date = it.postDate ? new Date(it.postDate).toLocaleDateString(undefined, {weekday:"short", day:"numeric", month:"short"}) : "";
+  return `<div class="card" data-open="${it.id}">
+    <div class="orb" style="background:${thumb ? `url('${esc(thumb)}') center/cover` : c.g}">${thumb ? "" : (FICON[it.format] || c.ini)}</div>
+    <div class="body">
+      <h3>${esc(it.title || "Untitled")}</h3>
+      <div class="meta"><span class="ch"><i style="background:${c.g}"></i>${esc(c.short)}</span><span>${FORMAT[it.format] || ""}</span>${it.pillar ? `<span>${esc(it.pillar)}</span>` : ""}
+        ${date ? `<span>${date}</span>` : ""}${it.changesRequested ? `<span style="color:var(--plum)">Changes asked</span>` : ""}</div>
+      ${it.hook ? `<div class="hook">${esc(it.hook)}</div>` : ""}
+      ${actions}
+    </div></div>`;
+}
+
+function header(kicker, title) {
+  const ini = (S.me?.name || "M").slice(0, 1);
+  return `<div class="top">
+    <div class="brand"><img src="mark.svg" alt=""><div><b>MĀIKA</b><small>content library</small></div>
+      <div class="me">${esc(ini)}</div></div>
+    <div class="kicker">${kicker}</div><h1>${title}</h1>${pills()}
+    <div class="sync ${S.problem ? "off" : ""}"><i></i>${S.problem ? esc(S.problem) : S.synced ? "In sync with the team" : "Syncing"}</div>
+  </div>`;
+}
+
+// ---------- pages ----------
+function pageIdeas() {
+  const list = ideas();
+  return header("Parked, no dates", "Ideas") + `<main>
+    <div class="label">Ideas · ${list.length}</div>
+    ${list.length ? list.map(it => card(it, `<div class="row">
+        <button class="btn" data-act="today" data-id="${it.id}">${sameDay(it.plannedFor, new Date()) ? "Kept for today" : "Keep for today"}</button>
+        <button class="btn ghost" data-act="later" data-id="${it.id}">Later</button>
+        <span style="flex:1"></span><button class="x" data-act="letgo" data-id="${it.id}" aria-label="Let it go">✕</button></div>`)).join("")
+      : `<div class="empty"><b>No ideas parked</b>Tap New idea and write what's on your mind. It shows up on every Mac in the team.</div>`}
+  </main>`;
+}
+
+function pageCalendar() {
+  const items = all().filter(it => it.postDate && inCh(it) && new Date(it.postDate) >= day0());
+  const days = [];
+  for (let i = 0; i < 21; i++) { const d = day0(); d.setDate(d.getDate() + i); days.push(d); }
+  const later = items.filter(it => new Date(it.postDate) >= days[20].getTime() + 864e5);
+  const body = days.map((d, i) => {
+    const on = items.filter(it => sameDay(new Date(it.postDate), d));
+    if (!on.length && i > 0) return "";
+    return `<div class="day ${i === 0 ? "today" : ""}"><div class="d"><small>${d.toLocaleDateString(undefined,{weekday:"short"})}</small><b>${d.getDate()}</b></div>
+      <div class="list">${on.length ? on.map(it => card(it)).join("") : `<div class="empty" style="margin-bottom:12px">Nothing planned today.</div>`}</div></div>`;
+  }).join("");
+  return header("Next three weeks", "Calendar") + `<main>
+    ${items.length ? "" : `<div class="empty"><b>No dates set yet</b>Open any card and pick a post date to see it here.</div>`}
+    ${body}
+    ${later.length ? `<div class="label">Later</div>${later.map(it => card(it)).join("")}` : ""}
+  </main>`;
+}
+
+function pageBoard() {
+  const bar = STAGES.map(s => `<button class="stage ${S.boardStage === s.id ? "on" : ""}" data-stage="${s.id}">${s.name}<small>${inStage(s.id).length}</small></button>`).join("");
+  const list = inStage(S.boardStage), st = stageOf(S.boardStage);
+  return header("Every piece, by step", "Board") + `<main>
+    <div class="stagebar">${bar}</div>
+    <div class="label">${st.name} · ${list.length}</div>
+    ${list.length ? list.map(it => card(it, st.id !== "live" ? `<div class="row"><button class="btn ${st.id === "review" ? "accent" : ""}" data-act="advance" data-id="${it.id}">${st.verb}</button></div>` : "")).join("")
+      : `<div class="empty">Nothing in ${st.name.toLowerCase()} right now.</div>`}
+  </main>`;
+}
+
+function pageApprovals() {
+  const list = awaiting();
+  const week = Date.now() - 7 * 864e5;
+  const done = all().filter(it => it.approvedAt && new Date(it.approvedAt) > week && inCh(it)).sort((a, b) => b.approvedAt.localeCompare(a.approvedAt));
+  return header("Julia's edits", "Approvals") + `<main>
+    <div class="hero"><b>${list.length}</b><span>${list.length === 1 ? "edit is waiting for you" : "edits are waiting for you"}</span></div>
+    ${list.map(it => card(it, `<div class="row"><button class="btn accent" data-act="approve" data-id="${it.id}">Approve</button>
+       <button class="btn ghost" data-open="${it.id}">Watch and comment</button></div>`)).join("")}
+    ${!list.length ? `<div class="empty"><b>All clear</b>When Julia sends an edit, it lands here.</div>` : ""}
+    ${done.length ? `<div class="label">Approved this week</div>${done.map(it => card(it)).join("")}` : ""}
+  </main>`;
+}
+
+// ---------- sheets ----------
+function sheetAdd() {
+  const a = S.addCh, fmts = a ? chOf(a).f : [];
+  return `<div class="sheet-bg" data-close></div><div class="sheet">
+    <div class="sheet-head"><div class="label">Say it before you lose it</div><button class="x" data-close aria-label="Close">✕</button></div>
+    <textarea id="newtext" rows="4" placeholder="What's the idea?">${esc(S.addText || "")}</textarea>
+    <div class="f"><span>Channel</span><div class="chips">${CH.map(c => `<button class="chip ${a === c.id ? "on" : ""}" style="${a === c.id ? `background:${c.g}` : ""}" data-addch="${c.id}"><i style="background:${a === c.id ? "#fff" : c.g}"></i>${esc(c.name)}</button>`).join("")}</div></div>
+    ${a ? `<div class="f"><span>Type</span><div class="chips">${fmts.map(f => `<button class="chip ${S.addFmt === f ? "on" : ""}" data-addfmt="${f}">${FORMAT[f]}</button>`).join("")}</div></div>` : ""}
+    ${a ? `<div class="f"><span>Content pillar</span><div class="chips">${pillarsFor(a).map(p => `<button class="chip ${S.addPillar === p ? "on" : ""}" data-addpillar="${esc(p)}">${esc(p)}</button>`).join("")}</div></div>` : ""}
+    ${S.addErr ? `<div class="err">${esc(S.addErr)}</div>` : ""}
+    <div class="row" style="margin-top:18px"><button class="btn accent" style="height:44px;flex:1;font-size:14px" data-act="save-new">Save idea</button></div>
+  </div>`;
+}
+
+function sheetItem(id) {
+  const it = S.items[id]; if (!it) return "";
+  const c = chOf(it.account), st = stageOf(it.stage), cs = commentsFor(id);
+  const pd = it.postDate ? (d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`)(new Date(it.postDate)) : "";
+  let media = "";
+  if (it.editFile && it.editFile.startsWith("media:")) {
+    const p = it.editFile.slice(6), u = S.media[p];
+    if (!u) mediaURL(p).then(x => x && S.open === id && render());
+    media = u ? (/\.(mov|mp4|m4v)$/i.test(p) ? `<video src="${esc(u)}" controls playsinline preload="metadata"></video>` : `<img class="preview" src="${esc(u)}">`) : `<div class="empty" style="margin-top:10px">Loading the edit…</div>`;
+  } else if (/^https?:/.test(it.editFile || "")) media = `<div class="row"><a class="btn" href="${esc(it.editFile)}" target="_blank" rel="noopener">Open Julia's edit</a></div>`;
+  const ta = (k, label, rows = 3) => `<div class="f"><span>${label}</span><textarea data-field="${k}" rows="${rows}" placeholder="Tap to write">${esc(it[k] || "")}</textarea></div>`;
+  return `<div class="sheet-bg" data-close></div><div class="sheet">
+    <div class="sheet-head"><div class="label" style="display:flex;align-items:center;gap:6px"><i style="width:7px;height:7px;border-radius:50%;background:${c.g};display:inline-block"></i>${esc(c.name)} · ${st.name}</div>
+      <button class="x" data-close aria-label="Close">✕</button></div>
+    <textarea class="titlefield" data-field="title" rows="2">${esc(it.title || "")}</textarea>
+    ${it.link ? `<div class="meta"><a href="${esc(it.link)}" target="_blank" rel="noopener">Open the original post</a></div>` : ""}
+    ${media}
+    <div class="row" style="margin-top:12px">
+      ${it.stage === "review" ? `<button class="btn accent" data-act="approve" data-id="${id}">Approve</button><button class="btn ghost" data-act="changes" data-id="${id}">Ask for changes</button>`
+        : it.stage !== "live" ? `<button class="btn" data-act="advance" data-id="${id}">${st.verb}</button>` : ""}
+    </div>
+    <div class="f"><span>Channel</span><div class="chips">${CH.map(x => `<button class="chip ${it.account === x.id ? "on" : ""}" style="${it.account === x.id ? `background:${x.g}` : ""}" data-set="account" data-val="${x.id}" data-id="${id}">${esc(x.short)}</button>`).join("")}</div></div>
+    <div class="f"><span>Type</span><div class="chips">${Object.keys(FORMAT).map(f => `<button class="chip ${it.format === f ? "on" : ""}" data-set="format" data-val="${f}" data-id="${id}">${FORMAT[f]}</button>`).join("")}</div></div>
+    <div class="f"><span>Content pillar</span><div class="chips">${pillarsFor(it.account, it.pillar).map(p => `<button class="chip ${it.pillar === p ? "on" : ""}" data-set="pillar" data-val="${esc(p)}" data-id="${id}">${esc(p)}</button>`).join("")}<button class="chip" data-act="ownpillar" data-id="${id}">+ Your own</button></div></div>
+    <div class="f"><span>Step</span><div class="chips">${STAGES.map(s => `<button class="chip ${it.stage === s.id ? "on" : ""}" data-set="stage" data-val="${s.id}" data-id="${id}">${s.name}</button>`).join("")}</div></div>
+    <div class="f"><span>Post date</span><input class="field" type="date" data-date="${id}" value="${pd}"></div>
+    ${ta("hook","Hook",2)}${ta("script","Script",5)}${ta("caption","Caption",4)}${ta("notes","Notes",3)}
+    <div class="f"><span>Comments</span>${cs.map(x => `<div class="comment ${x.resolved ? "done" : ""}"><b>${esc(x.author)}</b>${esc(x.body)}</div>`).join("") || `<div class="meta" style="margin:0 0 8px 2px">No comments yet.</div>`}
+      <textarea id="newcomment" rows="2" placeholder="Write a comment"></textarea>
+      <div class="row"><button class="btn" data-act="comment" data-id="${id}">Send comment</button></div></div>
+  </div>`;
+}
+
+// ---------- join ----------
+function pageJoin(err) {
+  return `<div class="join"><img src="mark.svg" alt="MĀIKA"><h1>Content Library</h1>
+    <p>Paste your invite code to see the team's ideas, calendar, board and approvals. Find it on your Mac: round avatar top right, then your invite.</p>
+    <input class="field" id="code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="MAIKA-…">
+    <button class="btn accent" data-act="join">Join the team</button>${err ? `<div class="err">${esc(err)}</div>` : ""}</div>`;
+}
+
+// ---------- render ----------
+let lastScroll = 0;
+function render() {
+  const app = document.getElementById("app");
+  if (!S.key) { if (!document.getElementById("code")) app.innerHTML = pageJoin(); return; }
+  // Never redraw under the keyboard: wait until she leaves the field.
+  const a = document.activeElement;
+  if (a && (a.tagName === "TEXTAREA" || a.tagName === "INPUT") && app.contains(a)) { S.dirty = true; return; }
+  S.dirty = false;
+  const page = {ideas:pageIdeas, calendar:pageCalendar, board:pageBoard, approvals:pageApprovals}[S.page]();
+  const n = all().filter(it => it.stage === "review").length;
+  const tab = (id, name) => `<button class="tab ${S.page === id ? "on" : ""}" data-page="${id}">${ICON[id]}${name}${id === "approvals" && n ? `<span class="n">${n}</span>` : ""}</button>`;
+  const sheetScroll = document.querySelector(".sheet")?.scrollTop || 0;
+  app.innerHTML = page +
+    `<button class="fab" data-act="new"><span>+</span>New idea</button>
+     <nav class="tabs">${tab("ideas","Ideas")}${tab("calendar","Calendar")}${tab("board","Board")}${tab("approvals","Approvals")}</nav>` +
+    (S.adding ? sheetAdd() : S.open ? sheetItem(S.open) : "");
+  const sh = document.querySelector(".sheet");
+  const key = S.adding ? "new" : S.open;
+  if (sh) { sh.scrollTop = sheetScroll; if (S.lastSheet !== key) sh.classList.add("anim"); }
+  S.lastSheet = sh ? key : null;
+  document.body.classList.toggle("sheeted", !!sh);
+}
+
+document.addEventListener("click", async e => {
+  const t = e.target.closest("[data-act],[data-page],[data-ch],[data-open],[data-close],[data-stage],[data-addch],[data-addfmt],[data-addpillar],[data-set]");
+  if (!t) return;
+  const d = t.dataset, id = d.id;
+  if (d.page) { S.page = d.page; S.channel = null; window.scrollTo(0, 0); return render(); }
+  if (d.ch !== undefined) { S.channel = d.ch || null; return render(); }
+  if (d.stage) { S.boardStage = d.stage; return render(); }
+  if (d.close !== undefined) { S.open = null; S.adding = false; return render(); }
+  if (d.addch) { S.addText = document.getElementById("newtext").value; if (S.addCh !== d.addch) S.addPillar = null; S.addCh = d.addch; const f = chOf(d.addch).f; if (!f.includes(S.addFmt)) S.addFmt = f.length === 1 ? f[0] : null; S.addErr = null; return render(); }
+  if (d.addpillar) { S.addText = document.getElementById("newtext").value; S.addPillar = S.addPillar === d.addpillar ? null : d.addpillar; return render(); }
+  if (d.addfmt) { S.addText = document.getElementById("newtext").value; S.addFmt = d.addfmt; return render(); }
+  if (d.set) { const f = {[d.set]: d.set === "pillar" && S.items[id].pillar === d.val ? "" : d.val}; if (d.set === "stage") { f.stageChangedAt = now(); if (d.val === "live") f.wentLiveAt = now(); } return patch(id, f); }
+  if (d.act) {
+    switch (d.act) {
+      case "new": S.adding = true; S.addText = ""; S.addPillar = null; S.addCh = S.channel; S.addFmt = S.addCh && chOf(S.addCh).f.length === 1 ? chOf(S.addCh).f[0] : null; S.addErr = null; render(); setTimeout(() => document.getElementById("newtext")?.focus(), 50); return;
+      case "save-new": {
+        const text = document.getElementById("newtext").value.trim();
+        if (!text) { S.addErr = "Write the idea first."; S.addText = ""; return render(); }
+        if (!S.addCh) { S.addErr = "Pick a channel."; S.addText = text; return render(); }
+        S.adding = false; createIdea(text, S.addCh, S.addFmt || chOf(S.addCh).f[0], S.addPillar || ""); return;
+      }
+      case "today": { const it = S.items[id]; return patch(id, {plannedFor: sameDay(it.plannedFor, new Date()) ? null : iso(day0()), snoozedUntil: null}); }
+      case "later": { const d7 = new Date(); d7.setDate(d7.getDate() + 7); toast("Back in a week"); return patch(id, {snoozedUntil: iso(d7), plannedFor: null}); }
+      case "letgo": if (confirm("Let this idea go? It's removed for the whole team.")) { patch(id, {}, true); toast("Let go"); } return;
+      case "ownpillar": { const v = (prompt("Name the pillar") || "").trim(); if (v) patch(id, {pillar: v}); return; }
+      case "advance": return advance(id);
+      case "approve": S.open = null; return approve(id);
+      case "comment": { const el = document.getElementById("newcomment"); const ok = await addComment(id, el.value); if (ok) { el.value = ""; el.blur(); render(); } return; }
+      case "changes": {
+        const el = document.getElementById("newcomment");
+        if (!el.value.trim()) { el.focus(); toast("Write what to change in the comment box first"); return; }
+        await addComment(id, el.value); el.value = ""; el.blur();
+        patch(id, {stage:"edit", stageChangedAt: now(), changesRequested: true}); S.open = null; toast("Sent back to Julia"); return render();
+      }
+      case "join": {
+        let k = document.getElementById("code").value.trim();
+        if (k.toUpperCase().startsWith("MAIKA-")) k = k.slice(6);
+        if (k.length < 32) { document.getElementById("app").innerHTML = pageJoin("That code looks too short. Paste the whole thing."); return; }
+        try {
+          const who = await api("rest/v1/rpc/cl_whoami", {method:"POST", body:{}, key:k});
+          S.key = k; S.me = who; localStorage.setItem("cl_key", k); localStorage.setItem("cl_me", JSON.stringify(who));
+          render(); pull();
+        } catch (err) { document.getElementById("app").innerHTML = pageJoin("That code didn't work. Ask for a new one."); }
+        return;
+      }
+    }
+  }
+  if (d.open) { S.open = d.open; render(); }
+});
+
+// Text fields save when she leaves them, only the field that changed.
+document.addEventListener("focusout", e => {
+  const el = e.target;
+  if (el.dataset && el.dataset.field && S.open) {
+    const it = S.items[S.open], k = el.dataset.field, v = el.value;
+    if (it && (it[k] || "") !== v && !(k === "title" && !v.trim())) patch(S.open, {[k]: v});
+  }
+  setTimeout(() => { if (S.dirty && !["TEXTAREA","INPUT"].includes(document.activeElement?.tagName)) render(); }, 60);
+});
+document.addEventListener("change", e => {
+  const id = e.target.dataset?.date; if (!id) return;
+  const v = e.target.value;
+  if (!v) return patch(id, {postDate: null});
+  const [y, m, d] = v.split("-").map(Number);
+  patch(id, {postDate: iso(new Date(y, m - 1, d, 9, 0, 0))});
+});
+
+cacheLoad();
+render();
+if (S.key) { pull(); }
+setInterval(() => { if (S.key && !document.hidden) pull(); }, 5000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) pull(); });
+</script>
+</body>
+</html>
